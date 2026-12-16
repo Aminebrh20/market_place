@@ -1,12 +1,19 @@
-/* =====================================================================
+﻿/* =====================================================================
    MarketPlace - script de création de la base SQL Server
    Exécuter dans SSMS (ou sqlcmd) : crée la base, les tables et les
    catégories de départ. Le script peut être relancé sans erreur.
+   Avec sqlcmd : sqlcmd -S .\SQLEXPRESS -E -b -I -f 65001 -i Database\MarketPlaceDb.sql
    ===================================================================== */
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
 IF DB_ID(N'MarketPlaceDb') IS NULL
     CREATE DATABASE MarketPlaceDb;
 GO
 USE MarketPlaceDb;
+GO
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
 GO
 
 /* ---------- Utilisateurs ---------- */
