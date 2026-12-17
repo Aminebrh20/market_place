@@ -30,7 +30,18 @@ namespace market_place
                 return;
             }
 
-            // 2. Connexion, puis fenêtre principale ; on revient à la connexion après une déconnexion.
+            // 2. Ajoute les vendeurs et annonces de démonstration s'ils n'existent pas encore.
+            try
+            {
+                DemoDataSeeder.EnsureSeeded();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Les annonces de démonstration n'ont pas pu être ajoutées :\n" + ex.Message,
+                    "Marketplace", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+            // 3. Connexion, puis fenêtre principale ; on revient à la connexion après une déconnexion.
             while (true)
             {
                 using (var login = new LoginForm())

@@ -8,9 +8,9 @@ namespace market_place.Data
 {
     public class ListingRepository
     {
-        // Sans la colonne Image pour garder les listes légères.
+        // {0} : rien, ou ", l.Image" quand on a besoin des photos (fiche, cartes de l'onglet Acheter).
         private const string SelectBase =
-            @"SELECT l.Id, l.SellerId, u.UserName AS SellerName, u.City AS SellerCity,
+            @"SELECT l.Id, l.SellerId, COALESCE(u.FullName, u.UserName) AS SellerName, u.City AS SellerCity,
                      l.CategoryId, c.Name AS CategoryName, l.Title, l.Description, l.Price,
                      l.Quantity, l.Condition, l.City, l.Status, l.CreatedAt {0}
               FROM dbo.Listings l
@@ -19,7 +19,8 @@ namespace market_place.Data
 
         public List<Listing> Search(ListingSearch s)
         {
-            var sql = new StringBuilder(string.Format(SelectBase, ""));
+            // Avec les photos : l'onglet « Acheter » affiche une vignette par annonce.
+            var sql = new StringBuilder(string.Format(SelectBase, ", l.Image"));
             sql.Append("WHERE l.Status = @status AND l.Quantity > 0 ");
             var ps = new List<SqlParameter> { Db.P("@status", ListingStatus.Active) };
 
@@ -61,7 +62,7 @@ namespace market_place.Data
                 default: sql.Append("ORDER BY l.CreatedAt DESC"); break;
             }
 
-            return Query(sql.ToString(), false, ps.ToArray());
+            return Query(sql.ToString(), true, ps.ToArray());
         }
 
         public List<Listing> GetBySeller(int sellerId)

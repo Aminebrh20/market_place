@@ -7,11 +7,16 @@ namespace market_place.Data
     {
         private const string Columns = "Id, UserName, Email, PasswordHash, FullName, Phone, City, CreatedAt";
 
+        /// <summary>
+        /// Recherche exacte, sensible à la casse : « Amine » et « amine » sont deux identifiants différents.
+        /// (La collation par défaut de SQL Server ignore la casse, d'où le COLLATE explicite.)
+        /// </summary>
         public User GetByLogin(string userNameOrEmail)
         {
             using (var cn = Db.Open())
             using (var cmd = Db.Command(cn,
-                "SELECT " + Columns + " FROM dbo.Users WHERE UserName = @l OR Email = @l",
+                "SELECT " + Columns + " FROM dbo.Users " +
+                "WHERE UserName = @l COLLATE Latin1_General_CS_AS OR Email = @l COLLATE Latin1_General_CS_AS",
                 Db.P("@l", userNameOrEmail)))
             using (var r = cmd.ExecuteReader())
                 return r.Read() ? Map(r) : null;

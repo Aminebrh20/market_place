@@ -35,7 +35,13 @@ namespace market_place.Forms
         private readonly ComboBox cboSort = new ComboBox { Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly Label lblCount = Ui.Label("", null, Ui.Muted);
 
-        private readonly DataGridView gridBrowse = Ui.Grid();
+        private readonly FlowLayoutPanel cardsPanel = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+            Padding = new Padding(14),
+            BackColor = Ui.Background
+        };
         private readonly DataGridView gridMine = Ui.Grid();
         private readonly DataGridView gridPurchases = Ui.Grid();
         private readonly DataGridView gridSales = Ui.Grid();
@@ -45,8 +51,9 @@ namespace market_place.Forms
         public MainForm()
         {
             var user = AuthService.CurrentUser;
-            Ui.ApplyForm(this, "Marketplace - " + user.UserName, 1100, 680);
-            MinimumSize = new Size(900, 560);
+            Ui.ApplyForm(this, "Marketplace Maroc - " + user.UserName, 1180, 720);
+            MinimumSize = new Size(940, 600);
+            Ui.StyleTabs(tabs);
 
             Controls.Add(tabs);
             Controls.Add(BuildHeader(user));
@@ -71,32 +78,39 @@ namespace market_place.Forms
 
         private Control BuildHeader(User user)
         {
-            var header = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Ui.Primary };
+            var header = new Panel { Dock = DockStyle.Top, Height = 72, BackColor = Ui.Primary };
+            header.Paint += (s, e) =>
+            {
+                // Liseré terre cuite en bas du bandeau
+                using (var b = new SolidBrush(Ui.Accent)) e.Graphics.FillRectangle(b, 0, header.Height - 4, header.Width, 4);
+            };
             var title = Ui.Label("Marketplace", Ui.TitleFont, Color.White);
-            title.Location = new Point(18, 14);
+            title.Location = new Point(20, 8);
+            var tagline = Ui.Label("Achetez et vendez partout au Maroc", Ui.SmallFont, Color.FromArgb(191, 219, 254));
+            tagline.Location = new Point(23, 42);
             header.Controls.Add(title);
+            header.Controls.Add(tagline);
 
             var right = new FlowLayoutPanel
             {
                 Dock = DockStyle.Right,
                 AutoSize = true,
                 FlowDirection = FlowDirection.LeftToRight,
-                Padding = new Padding(0, 12, 12, 0),
+                WrapContents = false,
+                Padding = new Padding(0, 14, 14, 0),
                 BackColor = Ui.Primary
             };
-            var hello = Ui.Label("Bonjour, " + user.DisplayName, null, Color.White);
-            hello.Margin = new Padding(4, 10, 12, 4);
-            var btnSell = Ui.Button("+ Vendre un article");
-            btnSell.ForeColor = Ui.Primary;
-            btnSell.Font = new Font("Segoe UI Semibold", 10F);
+            var hello = Ui.Label("Bonjour, " + user.DisplayName, Ui.BoldFont, Color.White);
+            hello.Margin = new Padding(4, 13, 14, 4);
+            var btnSell = Ui.HeaderButton("+ Vendre un article", true);
             btnSell.Click += (s, e) => NewListing();
-            var btnProfile = Ui.Button("Mon profil");
+            var btnProfile = Ui.HeaderButton("Mon profil");
             btnProfile.Click += (s, e) =>
             {
                 using (var f = new ProfileForm()) f.ShowDialog(this);
                 hello.Text = "Bonjour, " + AuthService.CurrentUser.DisplayName;
             };
-            var btnLogout = Ui.Button("Déconnexion");
+            var btnLogout = Ui.HeaderButton("Déconnexion");
             btnLogout.Click += (s, e) =>
             {
                 if (!Ui.Confirm("Se déconnecter ?")) return;
@@ -126,10 +140,13 @@ namespace market_place.Forms
             {
                 Dock = DockStyle.Top,
                 AutoSize = true,
-                Padding = new Padding(6),
-                BackColor = Color.White,
+                Padding = new Padding(12, 10, 12, 10),
+                BackColor = Ui.Surface,
                 WrapContents = true
             };
+            filters.Paint += (s, e) => e.Graphics.DrawLine(new Pen(Ui.Border), 0, filters.Height - 1, filters.Width, filters.Height - 1);
+            cboCategory.Font = cboSort.Font = new Font("Segoe UI", 10.5F);
+            cboCategory.Margin = cboSort.Margin = new Padding(4, 7, 4, 4);
             var btnSearch = Ui.Button("Rechercher", true);
             btnSearch.Click += (s, e) => Search();
             var btnReset = Ui.Button("Effacer");
@@ -143,20 +160,16 @@ namespace market_place.Forms
             cboCategory.SelectionChangeCommitted += (s, e) => Search();
             cboSort.SelectionChangeCommitted += (s, e) => Search();
 
+            lblCount.Margin = new Padding(10, 12, 4, 4);
             filters.Controls.AddRange(new Control[]
             {
-                Ui.Label("Rechercher"), txtSearch, cboCategory,
-                Ui.Label("Prix"), txtMin, Ui.Label("à"), txtMax,
-                Ui.Label("Ville"), txtCity, cboSort, btnSearch, btnReset, lblCount
+                FilterLabel("Rechercher"), txtSearch, cboCategory,
+                FilterLabel("Prix (DH)"), txtMin, FilterLabel("à"), txtMax,
+                FilterLabel("Ville"), txtCity, cboSort, btnSearch, btnReset, lblCount
             });
 
-            var btnView = Ui.Button("Voir l'annonce", true);
-            btnView.Click += (s, e) => OpenSelectedListing(gridBrowse);
-            gridBrowse.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) OpenSelectedListing(gridBrowse); };
-
-            tabBrowse.Controls.Add(gridBrowse);
+            tabBrowse.Controls.Add(cardsPanel);
             tabBrowse.Controls.Add(filters);
-            tabBrowse.Controls.Add(Ui.ButtonBar(btnView));
         }
 
         private void Search()
@@ -175,21 +188,40 @@ namespace market_place.Forms
                     ExcludeSellerId = AuthService.CurrentUser.Id
                 };
                 var result = listings.Search(s);
-                Ui.Bind(gridBrowse, result.Select(l => new
-                {
-                    l.Id,
-                    Titre = l.Title,
-                    Catégorie = l.CategoryName,
-                    Prix = l.Price,
-                    Quantité = l.Quantity,
-                    État = l.Condition,
-                    Ville = l.City ?? l.SellerCity,
-                    Vendeur = l.SellerName,
-                    Publiée = l.CreatedAt
-                }).ToList());
+                ShowCards(result);
                 lblCount.Text = result.Count + " annonce(s)";
             }
             catch (Exception ex) { Ui.Error(ex); }
+        }
+
+        private static Label FilterLabel(string text)
+        {
+            var l = Ui.Label(text, Ui.BoldFont, Ui.Muted);
+            l.Margin = new Padding(8, 12, 2, 4);
+            return l;
+        }
+
+        /// <summary>Remplace les cartes affichées par celles des annonces trouvées.</summary>
+        private void ShowCards(List<Listing> result)
+        {
+            cardsPanel.SuspendLayout();
+            var old = cardsPanel.Controls.Cast<Control>().ToList();
+            cardsPanel.Controls.Clear();
+            foreach (var c in old) c.Dispose();
+
+            if (result.Count == 0)
+            {
+                var empty = Ui.Label("Aucune annonce ne correspond à votre recherche.", Ui.SubtitleFont, Ui.Muted);
+                empty.Margin = new Padding(16);
+                cardsPanel.Controls.Add(empty);
+            }
+            foreach (var l in result)
+            {
+                var card = new ListingCard(l);
+                card.Click += (s, e) => OpenListing(((ListingCard)s).ListingId);
+                cardsPanel.Controls.Add(card);
+            }
+            cardsPanel.ResumeLayout();
         }
 
         private static decimal? ParsePrice(string s)
@@ -204,10 +236,14 @@ namespace market_place.Forms
         private void OpenSelectedListing(DataGridView grid, string idColumn = "Id")
         {
             int? id = Ui.SelectedId(grid, idColumn);
-            if (id == null) return;
+            if (id != null) OpenListing(id.Value);
+        }
+
+        private void OpenListing(int id)
+        {
             try
             {
-                using (var f = new ListingDetailsForm(id.Value))
+                using (var f = new ListingDetailsForm(id))
                 {
                     f.ShowDialog(this);
                     if (f.Purchased) { Search(); }

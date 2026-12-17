@@ -17,7 +17,7 @@ namespace market_place.Forms
 
         public RegisterForm()
         {
-            Ui.ApplyDialog(this, "Créer un compte", 480, 450);
+            Ui.ApplyDialog(this, "Créer un compte", 500, 510);
 
             var title = Ui.Label("Créer un compte", Ui.SubtitleFont, Ui.Primary);
             title.Location = new Point(20, 14);
@@ -32,8 +32,8 @@ namespace market_place.Forms
             Ui.AddField(grid, "Téléphone", txtPhone);
             Ui.AddField(grid, "Ville", txtCity);
 
-            var hint = Ui.Label("* champs obligatoires - mot de passe : 6 caractères minimum", null, Ui.Muted);
-            hint.Location = new Point(24, 330);
+            var hint = Ui.Label("* champs obligatoires - mot de passe : 6 caractères minimum\nL'identifiant et le mot de passe respectent les majuscules.", null, Ui.Muted);
+            hint.Location = new Point(24, 380);
 
             var btnOk = Ui.Button("Créer mon compte", true);
             btnOk.Click += OnRegister;
