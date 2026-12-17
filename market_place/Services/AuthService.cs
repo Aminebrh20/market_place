@@ -17,8 +17,13 @@ namespace market_place.Services
             if (string.IsNullOrWhiteSpace(login) || string.IsNullOrEmpty(password))
                 throw new ArgumentException("Saisissez votre identifiant et votre mot de passe.");
 
-            User u = Users.GetByLogin(login.Trim());
-            if (u == null || !PasswordHasher.Verify(password, u.PasswordHash))
+            // Identifiant ET mot de passe sont sensibles à la casse (majuscules / minuscules).
+            login = login.Trim();
+            User u = Users.GetByLogin(login);
+            bool exactLogin = u != null &&
+                (string.Equals(u.UserName, login, StringComparison.Ordinal) ||
+                 string.Equals(u.Email, login, StringComparison.Ordinal));
+            if (!exactLogin || !PasswordHasher.Verify(password, u.PasswordHash))
                 throw new UnauthorizedAccessException("Identifiant ou mot de passe incorrect.");
 
             CurrentUser = u;

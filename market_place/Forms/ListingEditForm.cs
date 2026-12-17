@@ -49,7 +49,7 @@ namespace market_place.Forms
             grid.Location = new Point(20, 50);
             Ui.AddField(grid, "Titre *", txtTitle);
             Ui.AddField(grid, "Catégorie *", cboCategory);
-            Ui.AddField(grid, "Prix (DA) *", numPrice);
+            Ui.AddField(grid, "Prix (DH) *", numPrice);
             Ui.AddField(grid, "Quantité *", numQty);
             Ui.AddField(grid, "État", cboCondition);
             Ui.AddField(grid, "Ville", txtCity);
